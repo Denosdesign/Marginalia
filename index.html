@@ -86,8 +86,9 @@ body:has(.active-review) main{padding-top:calc(16px + env(safe-area-inset-top))}
 .reader-head h1{font-size:calc(clamp(29px,8.5vw,46px) + (var(--read) - 20px)*.65);font-weight:700;line-height:1.13;letter-spacing:-.024em;margin:0;overflow-wrap:anywhere}
 .reader-head .reader-deck{font:calc(var(--read) - 4px)/1.5 var(--sans);margin:10px 0;color:var(--ink);overflow-wrap:anywhere}
 .reader-head .reader-meta{display:block;font-size:12px;line-height:1.5}
-.reader-meta span,.reader-meta a{display:inline-block}
-.reader-meta a{color:var(--ink);padding-block:4px;text-underline-offset:3px}
+.reader-meta span{display:inline-block}
+.reader-byline{font-size:13px;line-height:1.4;margin-top:4px;color:var(--muted)}
+.reader-byline a{display:inline-flex;align-items:center;min-height:36px;color:var(--ink);text-underline-offset:3px}
 .article-sources{list-style:none;padding:0;margin:0}
 .article-sources a{display:inline-flex;align-items:center;min-height:44px}
 .reader-tools{margin-top:5px;gap:0 14px}
@@ -341,7 +342,7 @@ function reader() {
   const lesson = data.lessons.get(current);
   if (!lesson) { go('library'); return; }
   const progress = prog(lesson.id);
-  const sources = sourcesFor(lesson);
+  const [primarySource, ...furtherSources] = sourcesFor(lesson);
   const highlights = list('highlights').filter(item=>item.lessonId===lesson.id);
   const remaining = lesson.vocabulary.filter(entry=>!data.cards.has(entryCard(entry))).length;
   app.innerHTML = `<div class="reader-layout">
@@ -355,8 +356,9 @@ function reader() {
     </div>
     <header class="reader-head">
       <h1>${E(lesson.title)}</h1>
+      ${primarySource?`<div class="reader-byline">Source · ${sourceLink(primarySource[1], primarySource[0]==="Original report" ? lesson.source || primarySource[0] : primarySource[0])}</div>`:''}
       <p class="reader-deck">${E(lesson.description)}</p>
-      <div class="meta reader-meta">${E(lesson.category)} · ${minutes(lesson)} min · ${E(lesson.level)}${!lesson.verified?' · <span>Unverified adaptation</span>':''}${sources.length?' · '+sourceLink(sources[0][1],'Original report'):''}</div>
+      <div class="meta reader-meta">${E(lesson.category)} · ${minutes(lesson)} min · ${E(lesson.level)}${!lesson.verified?' · <span>Unverified adaptation</span>':''}</div>
       <div class="reader-tools">
         ${button(speaking?'Pause':audio?'Resume':'Read aloud','speak','','text reader-listen')}
         ${button('Stop','stop',audio?'':'hidden','quiet-action')}
@@ -376,8 +378,8 @@ function reader() {
     <aside class="side" aria-label="Contents"><h2>In this article</h2>${lesson.sections.map(s=>button(E(s.heading),'jump',attr('id','sec-'+s.id),'text')).join('')}<button class="text" data-act="jump" data-id="lessonLanguage">Vocabulary & expressions</button></aside>
     <div class="reader-bottom">
       <div class="reader-finish">${button(progress.status==='complete'?'Mark as unread':'Mark as read','complete',attr('id',lesson.id),'text')}
-      <details data-disclosure="article-source"><summary>Article sources</summary>${!lesson.verified?'<p>The source claims in this learning adaptation have not been independently verified.</p>':''}<p>${E(lesson.source)} · ${E(dateLabel(lesson.date))} · ${E(lesson.region)}</p>
-        ${sources.length?`<ul class="article-sources">${sources.map(([name,url])=>`<li>${sourceLink(url,name)}</li>`).join('')}</ul>`:''}
+      <details data-disclosure="article-source"><summary>${furtherSources.length ? 'Further sources' : 'Article details'}</summary>${!lesson.verified?'<p>The source claims in this learning adaptation have not been independently verified.</p>':''}<p>${!primarySource&&lesson.source?E(lesson.source)+' · ':''}${E(dateLabel(lesson.date))} · ${E(lesson.region)}</p>
+        ${furtherSources.length?`<ul class="article-sources">${furtherSources.map(([name,url])=>`<li>${sourceLink(url,name)}</li>`).join('')}</ul>`:''}
       </details></div>
       ${highlights.length?`<details class="lesson-section" id="articleHighlights" data-disclosure="article-highlights"><summary>Highlights (${highlights.length})</summary>${highlights.map(h=>`<div class="quote">${E(h.text)}</div>${button('View highlight','highlightDetail',attr('id',h.id),'text')}`).join('')}</details>`:''}
       <div class="sectionhead" id="lessonLanguage"><h2>Vocabulary & expressions</h2><span class="meta">${lesson.vocabulary.length} entries</span></div>
