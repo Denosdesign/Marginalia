@@ -472,9 +472,9 @@ function fsrsStep(m,rating,now){
 }
 function scheduleOptions(m,now){
   const outcomes=[0,1,2,3].map(r=>fsrsStep(m,r,now));
-  outcomes[1].interval=Math.min(outcomes[1].interval,outcomes[2].interval);
-  outcomes[2].interval=Math.min(FSRS_MAX,Math.max(outcomes[2].interval,outcomes[1].interval+1));
-  outcomes[3].interval=Math.min(FSRS_MAX,Math.max(outcomes[3].interval,outcomes[2].interval+1));
+  // Whole-day rounding may legitimately tie ratings. Do not inflate short intervals.
+  if(!outcomes[1].learning)outcomes[1].interval=Math.min(outcomes[1].interval,outcomes[2].interval);
+  outcomes[3].interval=Math.max(outcomes[3].interval,outcomes[2].interval);
   return outcomes.map((n,r)=>{const delay=n.learning?(r===0?10:15)*60000:n.interval*day;return {...n,interval:n.learning?0:n.interval,due:now+delay}});
 }
 function updateScheduledCard(c,direction,rating,now){
@@ -486,10 +486,10 @@ function updateScheduledCard(c,direction,rating,now){
   return {...c,memory,scheduler:'fsrs6',due,interval:next.interval,reps:c.reps+1,lapses:c.lapses+(rating===0?1:0),lastReviewedAt:new Date(now).toISOString()};
 }
 function directionsFor(c){const dirs=allDirections(c),pref=setting('reviewDirection','mixed');return dirs.length===1||pref==='mixed'?dirs:pref==='meaning'?['production']:['recognition']}
-function nextDirection(c,dirs=directionsFor(c)){return [...dirs].sort((a,b)=>memoryFor(c,a).due-memoryFor(c,b).due||Number(memoryFor(c,b).learning)-Number(memoryFor(c,a).learning))[0]}
-function dueFor(c){return memoryFor(c,nextDirection(c)).due}
+function nextDirection(c,dirs=directionsFor(c),now=Date.now()){const ready=m=>Number(m.learning&&m.due<=now);return [...dirs].sort((a,b)=>ready(memoryFor(c,b))-ready(memoryFor(c,a))||memoryFor(c,a).due-memoryFor(c,b).due)[0]}
+function dueFor(c){return Math.min(...directionsFor(c).map(d=>memoryFor(c,d).due))}
 function missedDirections(c){
-  const dirs=directionsFor(c),known=dirs.filter(d=>memoryFor(c,d).lastRating===0);
+  const dirs=directionsFor(c),known=dirs.filter(d=>memoryFor(c,d).learning||memoryFor(c,d).lastRating===0);
   if(known.length||c.memory)return known;
   const latest=list('reviews').filter(e=>e.cardId===c.id&&e.mode!=='practice').sort((a,b)=>b.date.localeCompare(a.date))[0];
   return latest?.rating===0?[nextDirection(c,dirs)]:[];
@@ -613,7 +613,7 @@ async function rateReviewCard(element) {
       await writeMany([['cards',next],['reviews',event]]);
       data.cards.set(next.id,next);
       data.reviews.set(event.id,event);
-      if(state.learning)session.pending.set(card.id+'|'+direction,item);
+      if(state.learning)session.pending.set(card.id+'|'+direction,item);else session.pending.delete(card.id+'|'+direction);
     } else {
       const event={id:uid(),cardId:card.id,date:new Date(now).toISOString(),rating,direction,mode:'practice'};
       await save('reviews',event);
