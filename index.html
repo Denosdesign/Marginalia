@@ -16,12 +16,19 @@
 .review-audio input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
 .review-audio button{min-height:44px}
 .review-audio-status:not(:empty){flex:1 0 100%;color:#595850;font-size:13px}
-.active-review{
-  --review-control-height:3.75rem;
+html:has(.active-review){
+  --review-control-height:4.25rem;
+  --review-button-gap:.5rem;
+  --review-dock-padding:.5rem;
   --review-dock-inset:max(.75rem,env(safe-area-inset-bottom));
-  --review-dock-clearance:calc(var(--review-control-height) + var(--review-dock-inset) + 2rem);
-  padding-block-end:var(--review-dock-clearance);
+  --review-controls-height:var(--review-control-height);
+  --review-dock-clearance:calc(var(--review-controls-height) + var(--review-dock-inset) + 2 * var(--review-dock-padding) + 1rem);
 }
+html:has(.review-dock .review-actions){
+  --review-controls-height:calc(2 * var(--review-control-height) + var(--review-button-gap));
+}
+.active-review{padding-block-end:var(--review-dock-clearance)}
+html:has(.active-review){scroll-padding-block-end:var(--review-dock-clearance)}
 .review-dock{
   position:fixed;
   z-index:15;
@@ -29,16 +36,17 @@
   bottom:var(--review-dock-inset);
   max-width:720px;
   margin-inline:auto;
-  padding:.375rem;
+  padding:var(--review-dock-padding);
   background:var(--paper);
   border:1px solid var(--line);
   border-radius:.875rem;
   box-shadow:0 4px 20px #22221f20;
 }
-.review-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem}
-.review-actions button,.review-reveal{min-height:var(--review-control-height);padding:.25rem;border-radius:.5rem}
-.review-actions button{font-size:.875rem;overflow-wrap:anywhere}
-.review-actions small{display:block;margin-top:.25rem;color:#595850;font-size:.6875rem}
+.review-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:var(--review-button-gap)}
+.review-actions button,.review-reveal{min-height:var(--review-control-height);padding:.5rem;border-radius:.5rem;font-size:1rem;font-weight:600}
+.review-actions button{background:#fff;overflow-wrap:anywhere}
+.review-actions button:hover{background:var(--soft)}
+.review-actions small{display:block;margin-top:.25rem;color:#595850;font-size:.75rem;font-weight:400}
 .review-reveal{width:100%}
 .active-review .review-answer{scroll-margin-top:1rem}
 .review-source{margin-top:12px}
@@ -162,7 +170,7 @@ body:has(.active-review) main{padding-top:calc(16px + env(safe-area-inset-top))}
 #lessonLanguage,#articleHighlights,.reading h2{scroll-margin-top:calc(64px + env(safe-area-inset-top))}
 body:has(#nav) .toast{bottom:calc(66px + env(safe-area-inset-bottom))}
 body:has(.reader-layout) .toast{bottom:calc(14px + env(safe-area-inset-bottom))}
-body:has(.active-review) .toast{bottom:calc(6rem + env(safe-area-inset-bottom))}
+body:has(.active-review) .toast{bottom:var(--review-dock-clearance)}
 @media(min-width:850px){
   header.top{padding-inline:max(var(--gutter),calc((100vw - 1080px) / 2));position:relative}
   #moreMenu{margin-left:0}
