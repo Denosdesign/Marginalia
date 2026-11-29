@@ -16,12 +16,31 @@
 .review-audio input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
 .review-audio button{min-height:44px}
 .review-audio-status:not(:empty){flex:1 0 100%;color:#595850;font-size:13px}
-.review-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
-@media(max-width:520px){.review-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.review-actions button,.review-reveal{min-height:48px}
-.review-actions small{display:block;margin-top:4px;color:#595850;font-size:12px}
-.review-actions .primary small{color:inherit}
-.review-reveal{width:100%;margin-top:12px}
+.active-review{
+  --review-control-height:3.75rem;
+  --review-dock-inset:max(.75rem,env(safe-area-inset-bottom));
+  --review-dock-clearance:calc(var(--review-control-height) + var(--review-dock-inset) + 2rem);
+  padding-block-end:var(--review-dock-clearance);
+}
+.review-dock{
+  position:fixed;
+  z-index:15;
+  inset-inline: max(.75rem,env(safe-area-inset-left)) max(.75rem,env(safe-area-inset-right));
+  bottom:var(--review-dock-inset);
+  max-width:720px;
+  margin-inline:auto;
+  padding:.375rem;
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:.875rem;
+  box-shadow:0 4px 20px #22221f20;
+}
+.review-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem}
+.review-actions button,.review-reveal{min-height:var(--review-control-height);padding:.25rem;border-radius:.5rem}
+.review-actions button{font-size:.875rem;overflow-wrap:anywhere}
+.review-actions small{display:block;margin-top:.25rem;color:#595850;font-size:.6875rem}
+.review-reveal{width:100%}
+.active-review .review-answer{scroll-margin-top:1rem}
 .review-source{margin-top:12px}
 
 /* The default layout is for a narrow reading viewport. */
@@ -142,7 +161,8 @@ body:has(.active-review) main{padding-top:calc(16px + env(safe-area-inset-top))}
 .review-source button{display:block;text-align:left;min-height:44px}
 #lessonLanguage,#articleHighlights,.reading h2{scroll-margin-top:calc(64px + env(safe-area-inset-top))}
 body:has(#nav) .toast{bottom:calc(66px + env(safe-area-inset-bottom))}
-body:has(.reader-layout) .toast,body:has(.active-review) .toast{bottom:calc(14px + env(safe-area-inset-bottom))}
+body:has(.reader-layout) .toast{bottom:calc(14px + env(safe-area-inset-bottom))}
+body:has(.active-review) .toast{bottom:calc(6rem + env(safe-area-inset-bottom))}
 @media(min-width:850px){
   header.top{padding-inline:max(var(--gutter),calc((100vw - 1080px) / 2));position:relative}
   #moreMenu{margin-left:0}
@@ -506,7 +526,11 @@ function revealCard() {
   if (!card) return;
   review.revealed = true;
   reviewPage();
-  $('#reviewAnswer')?.focus();
+  const answer = $('#reviewAnswer');
+  answer?.focus({preventScroll:true});
+  if (answer && answer.getBoundingClientRect().top >= $('.review-dock').getBoundingClientRect().top) {
+    answer.scrollIntoView({block:'start'});
+  }
   if (cardIsReversed(card) && setting('reviewAutoRead',true)) playCardSpeech();
 }
 
@@ -579,7 +603,9 @@ function renderActiveReview(card) {
       ${review.revealed ? `<div class="review-answer" id="reviewAnswer" tabindex="-1"><p><strong>${E(answer)}</strong></p>${definition}${example}</div>` : ''}
       ${audioControls}
     </section>
-    ${review.revealed ? `<div class="review-actions">${ratings}</div>` : button('Reveal answer','reveal','','primary review-reveal')}
+    <div class="review-dock" role="group" aria-label="Card actions">
+      ${review.revealed ? `<div class="review-actions">${ratings}</div>` : button('Reveal answer','reveal','','primary review-reveal')}
+    </div>
     ${sources && review.revealed ? `<details class="review-source"><summary>Source articles</summary><div>${sources}</div></details>` : ''}
   </div>`;
   const preference = $('#reviewAutoRead');
